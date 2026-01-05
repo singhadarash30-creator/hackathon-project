@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PocketPilot AI</title>
+
+<style>
+:root{
+  --bg:#f7fbf9;
+  --card:#ffffff;
+  --green:#166534;
+  --green-soft:#dcfce7;
+  --border:#e5e7eb;
+  --text:#064e3b;
+  --muted:#6b7280;
+  --danger:#dc2626;
+}
+[data-theme="dark"]{
+  --bg:#0f172a;
+  --card:#020617;
+  --text:#ecfeff;
+  --muted:#94a3b8;
+  --border:#1e293b;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,Segoe UI,system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+header{
+  padding:24px;
+  text-align:center;
+}
+header h1{margin:0;font-size:30px}
+header p{color:var(--muted);font-size:14px}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+  display:grid;
+  grid-template-columns:1.6fr 1fr;
+  gap:20px;
+}
+@media(max-width:900px){
+  .container{grid-template-columns:1fr}
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 15px 30px rgba(0,0,0,.08);
+  margin-bottom:18px;
+  transform:translateZ(0);
+}
+
+h2{margin:0 0 12px;font-size:18px}
+
+input,textarea,select,button{
+  width:100%;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  font-size:14px;
+  background:transparent;
+  color:var(--text);
+}
+
+button{
+  background:var(--green);
+  color:#fff;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+}
+button:active{transform:scale(.97)}
+
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+
+.txn{
+  display:flex;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px dashed var(--border);
+  font-size:14px;
+}
+
+.small{font-size:12px;color:var(--muted)}
+
+.orb{
+  width:110px;height:110px;
+  border-radius:50%;
+  background:var(--green-soft);
+  margin:10px auto;
+  box-shadow:
+    inset 0 6px 12px rgba(255,255,255,.9),
+    inset 0 -6px 12px rgba(0,0,0,.12),
+    0 12px 25px rgba(0,0,0,.2);
+  position:relative;
+}
+.eye{width:10px;height:10px;background:#065f46;border-radius:50%;position:absolute;top:42px}
+.eye.left{left:34px}
+.eye.right{right:34px}
+.mouth{position:absolute;bottom:32px;left:50%;transform:translateX(-50%)}
+.smile{width:28px;height:14px;border-bottom:3px solid #065f46;border-radius:0 0 20px 20px}
+.neutral{width:26px;height:3px;background:#065f46}
+.angry{width:26px;height:10px;border-top:3px solid var(--danger)}
+
+.riskBar{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden}
+.riskFill{height:100%;width:0%;background:var(--green)}
+
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.4);
+  display:none;
+  align-items:center;
+  justify-content:center;
+}
+.modal-box{
+  background:#fff;
+  padding:24px;
+  border-radius:16px;
+  max-width:320px;
+  text-align:center;
+}
+.modal-box h3{color:#dc2626;margin-bottom:10px}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>PocketPilot AI</h1>
+  <p id="welcome">Smart financial intelligence</p>
+</header>
+
+<div class="container">
+
+<!-- LEFT -->
+<div>
+
+<div class="card">
+<h2>👤 Profile Setup</h2>
+<input id="name" placeholder="Your name">
+<select id="role">
+  <option value="Student">Student</option>
+  <option value="Professional">Working Professional</option>
+</select>
+<button onclick="saveProfile()">Continue</button>
+</div>
+
+<div class="card">
+<h2>⚡ Add Spending</h2>
+<div class="row">
+<button onclick="autoDetect()">Simulate</button>
+<button onclick="dailySummary()">Daily Summary</button>
+</div>
+</div>
+
+<div class="card">
+<h2>📩 Analyze Bank SMS</h2>
+<textarea id="sms" placeholder="INR 499 debited from AMAZON"></textarea>
+<button onclick="parseSMS()">Analyze</button>
+</div>
+
+<div class="card">
+<h2>🎯 Monthly Budget</h2>
+<input id="budget" type="number" placeholder="₹ 2000">
+<button onclick="setBudget()">Save Budget</button>
+<p class="small" id="budgetText"></p>
+</div>
+
+<div class="card">
+<h2>📊 Activity</h2>
+<div id="list"></div>
+<button onclick="resetAll()" style="background:#dc2626">Reset Data</button>
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="card">
+
+<div class="orb">
+  <div class="eye left"></div>
+  <div class="eye right"></div>
+  <div id="mouth" class="mouth smile"></div>
+</div>
+
+<h2>🤖 Jarvis</h2>
+<p class="small" id="cluster">Learning pattern…</p>
+
+<div class="riskBar"><div id="riskFill" class="riskFill"></div></div>
+<p class="small" id="riskText">Risk: 0%</p>
+
+<p id="jarvisChat">Waiting for data…</p>
+<p id="jarvisAdvice" class="small"></p>
+
+<button onclick="toggleTheme()">Toggle Theme</button>
+
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="budgetModal">
+  <div class="modal-box">
+    <h3>⚠ Budget Exceeded</h3>
+    <p>You have crossed your monthly budget.</p>
+    <button onclick="closeAlert()">Understood</button>
+  </div>
+</div>
+
+<script>
+let txns = JSON.parse(localStorage.getItem("pp_txns"))||[];
+let budget = Number(localStorage.getItem("pp_budget"))||0;
+let alertShown=false;
+
+/* PROFILE */
+function saveProfile(){
+  const n=name.value||"User";
+  const r=role.value;
+  localStorage.setItem("pp_name",n);
+  localStorage.setItem("pp_role",r);
+  welcome.innerText=`Welcome ${n} (${r})`;
+}
+
+/* ML LOGIC */
+function clusterUser(){
+  if(txns.length<5) return "Learning…";
+  const total=txns.reduce((s,t)=>s+t.amount,0);
+  const avg=total/txns.length;
+  return avg<200?"Saver":avg>400?"High Spender":"Balanced";
+}
+function anomaly(a){
+  if(txns.length<5) return false;
+  const avg=txns.reduce((s,t)=>s+t.amount,0)/txns.length;
+  return a>avg*2.5;
+}
+
+/* DATA */
+function autoDetect(){
+  const s=[{a:120,c:"Food"},{a:300,c:"Shopping"},{a:199,c:"Subscriptions"}];
+  const t=s[Math.floor(Math.random()*s.length)];
+  addTxn(t.a,t.c,"Auto");
+}
+function parseSMS(){
+  const t=sms.value;
+  const m=t.match(/(\d+)/);
+  if(!m) return;
+  let c="Other";
+  if(/amazon|flipkart/i.test(t))c="Shopping";
+  if(/zomato|swiggy/i.test(t))c="Food";
+  addTxn(+m[0],c,"SMS");
+  sms.value="";
+}
+function addTxn(a,c,s){
+  txns.push({amount:a,category:c,src:s});
+  localStorage.setItem("pp_txns",JSON.stringify(txns));
+
+  const total=txns.reduce((s,t)=>s+t.amount,0);
+  if(budget && total>budget && !alertShown){
+    alertShown=true;
+    budgetModal.style.display="flex";
+  }
+  if(anomaly(a)) setFace("angry");
+
+  render();
+}
+function setBudget(){
+  budget=+budgetInput.value;
+  localStorage.setItem("pp_budget",budget);
+  render();
+}
+function resetAll(){
+  localStorage.clear();
+  location.reload();
+}
+
+/* UI */
+function setFace(s){
+  mouth.className="mouth "+(s||"smile");
+}
+function closeAlert(){
+  budgetModal.style.display="none";
+}
+function toggleTheme(){
+  document.documentElement.dataset.theme=
+    document.documentElement.dataset.theme==="dark"?"":"dark";
+}
+
+/* SUMMARY */
+function dailySummary(){
+  const total=txns.reduce((s,t)=>s+t.amount,0);
+  jarvisChat.innerText="Daily Financial Summary";
+  jarvisAdvice.innerText=`Transactions: ${txns.length}, Spent ₹${total}. Personality: ${clusterUser()}.`;
+}
+
+/* RENDER */
+function render(){
+  list.innerHTML="";
+  let total=0;
+  txns.forEach(t=>{
+    total+=t.amount;
+    list.innerHTML+=`<div class="txn"><span>₹${t.amount} • ${t.category}</span><span class="small">${t.src}</span></div>`;
+  });
+  if(budget) budgetText.innerText=`Spent ₹${total} of ₹${budget}`;
+  const risk=Math.min(100,Math.round((total/(budget||total))*100));
+  riskFill.style.width=risk+"%";
+  riskText.innerText="Risk: "+risk+"%";
+  cluster.innerText="Personality: "+clusterUser();
+  setFace(risk>70?"angry":risk>40?"neutral":"smile");
+}
+render();
+</script>
+
+</body>
+</html>
